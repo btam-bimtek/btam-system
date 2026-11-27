@@ -57,8 +57,24 @@ async function _fetchHistoris() {
 // ─── Sumber 2: koleksi alumni (dari bimtek completed) ────────
 
 async function _fetchSistem() {
-  const snap = await getDocs(collection(db, COL.ALUMNI));
-  return snap.docs.map(d => ({ _id: d.id, ...d.data() }));
+  const [snap, pmSnap] = await Promise.all([
+    getDocs(collection(db, COL.ALUMNI)),
+    getDocs(collection(db, COL.PESERTA_MASTER)),
+  ]);
+  // Lengkapi kontak & TTL dari peserta_master (record alumni lama belum menyimpannya)
+  const pmMap = new Map();
+  pmSnap.docs.forEach(d => { const p = d.data(); pmMap.set(p.noPeserta ?? d.id, p); });
+  return snap.docs.map(d => {
+    const a = d.data();
+    const p = pmMap.get(a.noPeserta) ?? {};
+    return {
+      _id: d.id, ...a,
+      email:        a.email        ?? p.email        ?? null,
+      noHp:         a.noHp         ?? p.noHp         ?? null,
+      tempatLahir:  a.tempatLahir  ?? p.tempatLahir  ?? null,
+      tanggalLahir: a.tanggalLahir ?? p.tanggalLahir ?? null,
+    };
+  });
 }
 
 // ─── Sync alumni saat bimtek → completed ─────────────────────
@@ -132,6 +148,8 @@ export async function syncAlumniFromBimtek(bimtek) {
         lulus:       scoresMap[np] ?? null,
         email:       p.email         ?? null,
         noHp:        p.noHp          ?? null,
+        tempatLahir: p.tempatLahir   ?? null,
+        tanggalLahir:p.tanggalLahir  ?? null,
         syncedAt:    serverTimestamp(),
       });
     });

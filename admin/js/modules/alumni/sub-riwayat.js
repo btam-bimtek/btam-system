@@ -309,12 +309,16 @@ async function _doExport(currentRows, currentMode) {
       ? currentRows.map(g => ({
           Nama: g.nama, NIK: g.nik, Instansi: g.instansi, 'Kab/Kota': g.kabKota, Provinsi: g.provinsi,
           'Jenis Kelamin': g.jenisKelamin === 'L' ? 'Laki-laki' : g.jenisKelamin === 'P' ? 'Perempuan' : (g.jenisKelamin || ''),
+          TTL: _fmtTtl(g.tempatLahir, g.tanggalLahir),
+          'No HP': g.noHp || '', Email: g.email || '',
           Pendidikan: g.pendidikan, Jabatan: g.jabatan,
           'Jml Bimtek': g._riwayat.length, 'Bimtek Terakhir': g.namaBimtek, Tahun: g.tahun,
         }))
       : currentRows.map(r => ({
           Nama: r.nama, NIK: r.nik, Instansi: r.instansi, 'Kab/Kota': r.kabKota, Provinsi: r.provinsi,
           'Jenis Kelamin': r.jenisKelamin === 'L' ? 'Laki-laki' : r.jenisKelamin === 'P' ? 'Perempuan' : (r.jenisKelamin || ''),
+          TTL: _fmtTtl(r.tempatLahir, r.tanggalLahir),
+          'No HP': r.noHp || '', Email: r.email || '',
           Pendidikan: r.pendidikan, Jabatan: r.jabatan,
           Tahun: r.tahun, 'Nama Bimtek': r.namaBimtek, Bidang: BIDANG_LABEL[r.bidang] ?? r.bidang,
           'Tgl Mulai': _fmtTgl(r.tglMulai), 'Tgl Selesai': _fmtTgl(r.tglSelesai),
@@ -411,6 +415,8 @@ function _buildRows(r, idx) {
           <div><p class="text-gray-600 mb-0.5">Lulus</p><p class="text-gray-300">${lulusCell}</p></div>
           ${_detailCell('Email',         r.email)}
           ${_detailCell('No HP',         r.noHp)}
+          ${_detailCell('Tempat Lahir',  r.tempatLahir)}
+          ${_detailCell('Tanggal Lahir', _fmtTglExport(r.tanggalLahir))}
         </div>
       </td>
     </tr>`;
@@ -499,6 +505,35 @@ function _norm(s) {
     .replace(/[.,\-_/]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+const _BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+// TTL untuk export: "Tempat, 24 Maret 1982". Bagian yang kosong dilewati.
+function _fmtTtl(tempat, tgl) {
+  const t = String(tempat ?? '').trim();
+  let d = '';
+  if (tgl !== null && tgl !== undefined && tgl !== '') {
+    const s = String(tgl).trim();
+    const fmt = (dd, mm, yyyy) => (mm >= 1 && mm <= 12) ? `${Number(dd)} ${_BULAN[mm - 1]} ${yyyy}` : '';
+    let m;
+    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) {
+      d = fmt(m[3], Number(m[2]), m[1]);                      // YYYY-MM-DD
+    } else if ((m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/))) {
+      d = fmt(m[1], Number(m[2]), m[3]);                      // DD-MM-YYYY / DD/MM/YYYY
+    } else if (!isNaN(Number(s)) && Number(s) > 1000) {
+      const dt = new Date((Number(s) - 25569) * 86400 * 1000); // serial Excel
+      if (!isNaN(dt.getTime())) d = fmt(dt.getUTCDate(), dt.getUTCMonth() + 1, dt.getUTCFullYear());
+    }
+    if (!d) d = s; // format tak dikenal: tampilkan apa adanya
+  }
+  return [t, d].filter(Boolean).join(', ');
+}
+
+// Untuk export: kosong bila tidak ada (bukan '—')
+function _fmtTglExport(val) {
+  const s = _fmtTgl(val);
+  return s === '—' ? '' : s;
 }
 
 // Tangani serial date Excel (number atau string angka) maupun string tanggal biasa
