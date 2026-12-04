@@ -665,9 +665,25 @@ export function generateNarasiDeskriptif(komponen, label, nilaiRaw, fakta) {
 // (bukan tabel/chart) itu terbaca seperti berteriak, jadi ditampilkan huruf kecil.
 function _lcName(str) {
 
-  return String(str ?? '').toLowerCase();
+  return String(str ?? '').toLowerCase().replace(_AKRONIM_RE, m => m.toUpperCase());
 
 }
+
+// Singkatan yang harus tetap huruf kapital setelah di-lowercase.
+// Tambahkan di sini bila ada singkatan baru di nama UK. Urutan: yang panjang dulu.
+const _AKRONIM = [
+  'SAK EP', 'SAK ETAP', 'SAK', 'EP', 'ETAP', 'CALK', 'PDAM', 'BUMD', 'BUMN',
+  'SPAM', 'SOP', 'K3', 'HRD', 'SDM', 'APBD', 'APBN', 'PNBP', 'PPN',
+  'IPAL', 'IPA', 'NRW', 'GIS', 'SCADA', 'RKAP', 'RBA', 'LK', 'KPI', 'ISO',
+];
+const _AKRONIM_RE = new RegExp(
+  '(?<![\\p{L}\\p{N}])(' +
+  _AKRONIM.map(a => a.toLowerCase().replace(/ /g, '\\s+')).join('|') +
+  ')(?![\\p{L}\\p{N}])', 'giu'
+);
+
+
+
 // Kapitalkan huruf pertama kalimat — dipakai saat kalimat dibuka oleh nama UK
 // yang sudah dilowercase-kan lewat _lcName().
 function _cap(str) {
