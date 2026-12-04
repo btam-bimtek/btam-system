@@ -259,21 +259,6 @@ export async function getPesertaReportData(bimtekId, noPeserta, bimtek) {
 
   const violationSummary = await getViolationSummary(bimtekId, noPeserta);
 
-  // ── Capaian kognitif terhadap SKL ─────────────────────────────────────────
-  // Hanya dihitung bila bimtek punya SKL. Bimtek tanpa SKL memakai jalur lama
-  // dan laporannya tidak berubah sama sekali.
-  let capaianKognitif = null;
-  if (bimtek.skl?.length && posttestResult) {
-    const soalMap   = await _fetchSoalMap(allSoalIds);
-    const blueprint = exams.find(e => e.blueprint)?.blueprint ?? null;
-
-    capaianKognitif = bimtek.skl.map(row => ({
-      ...row,
-      pre:  calcLevelAttainment(pretestResult?.detail ?? {}, soalMap, row, blueprint),
-      post: calcLevelAttainment(posttestResult.detail, soalMap, row, blueprint),
-    }));
-  }
-
   return {
     peserta,
     scores,
@@ -284,8 +269,7 @@ export async function getPesertaReportData(bimtekId, noPeserta, bimtek) {
     hasUKBaseline: baselineUkIds.length > 0,
     hasIncompleteUKData,
     violationSummary,
-    thresholds: bimtek.reportThresholds ?? DEFAULT_REPORT_THRESHOLDS,
-    capaianKognitif,
+    thresholds: bimtek.reportThresholds ?? DEFAULT_REPORT_THRESHOLDS
   };
 }
 
